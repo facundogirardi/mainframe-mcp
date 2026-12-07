@@ -7,7 +7,7 @@ requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Facundo Girardi" }]
 keywords = ["mcp", "ai", "llm", "mainframe", "jcl", "zos", "claude"]
-dependencies = ["mcp>=1.10"]
+dependencies = ["mcp>=2,<3"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]

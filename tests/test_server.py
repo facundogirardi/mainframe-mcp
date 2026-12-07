@@ -14,8 +14,12 @@ def root(monkeypatch):
 
 def test_herramientas_registradas():
     import asyncio
+    import inspect
 
-    tools = {t.name for t in asyncio.run(server.mcp.list_tools())}
+    result = server.mcp.list_tools()
+    if inspect.isawaitable(result):
+        result = asyncio.run(result)
+    tools = {t.name for t in result}
     assert {"analyze_jcl", "dataset_lineage", "lint_jcl", "document_jcl", "explain_utility",
             "list_jcl_files", "read_jcl_file"} <= tools
 

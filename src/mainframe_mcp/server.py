@@ -4,16 +4,14 @@ Se ejecuta por stdio, que es como lo lanzan Claude Desktop, Claude Code y
 otros clientes MCP.
 """
 
-from __future__ import annotations
-
 import os
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from . import jcl
 
-mcp = FastMCP("mainframe-mcp")
+mcp = MCPServer("mainframe-mcp")
 
 MAX_FILE_BYTES = 2_000_000
 JCL_SUFFIXES = {".jcl", ".cntl", ".txt", ".proc", ""}
@@ -32,35 +30,30 @@ def _safe_path(relative: str) -> Path:
     return path
 
 
-@mcp.tool()
 def analyze_jcl(source: str) -> dict:
     """Analiza un job JCL y devuelve su estructura: nombre del job, pasos (programa o
     procedimiento, parámetros, comentarios) y los DD de cada paso con DSN y DISP."""
     return jcl.parse(source).to_dict()
 
 
-@mcp.tool()
 def dataset_lineage(source: str) -> dict:
     """Indica, para cada dataset del job, en qué pasos se crea, se lee y se borra.
     Útil para entender dependencias entre jobs antes de migrarlos."""
     return jcl.dataset_lineage(jcl.parse(source))
 
 
-@mcp.tool()
 def lint_jcl(source: str) -> list[str]:
     """Revisa un job JCL y lista problemas frecuentes: DD sin DISP, datasets nuevos
     sin SPACE, nombres de paso inválidos o duplicados, sentencias no reconocidas."""
     return jcl.lint(jcl.parse(source))
 
 
-@mcp.tool()
 def document_jcl(source: str) -> str:
     """Genera documentación en Markdown del job: un apartado por paso con su
     programa, la descripción de la utilidad IBM, los comentarios y una tabla de DDs."""
     return jcl.to_markdown(jcl.parse(source))
 
 
-@mcp.tool()
 def explain_utility(program: str) -> str:
     """Explica qué hace una utilidad estándar de z/OS (IDCAMS, SORT, IEBGENER, ...)."""
     desc = jcl.UTILITIES.get(program.strip().upper())
@@ -69,7 +62,6 @@ def explain_utility(program: str) -> str:
     return desc
 
 
-@mcp.tool()
 def list_jcl_files(subdir: str = ".") -> list[str]:
     """Lista los archivos JCL disponibles dentro de MAINFRAME_MCP_ROOT."""
     base = _safe_path(subdir)
@@ -81,7 +73,6 @@ def list_jcl_files(subdir: str = ".") -> list[str]:
     )
 
 
-@mcp.tool()
 def read_jcl_file(path: str) -> str:
     """Lee un archivo JCL de MAINFRAME_MCP_ROOT (solo lectura, rutas relativas)."""
     p = _safe_path(path)
@@ -90,14 +81,19 @@ def read_jcl_file(path: str) -> str:
     return p.read_text(encoding="utf-8", errors="replace")
 
 
-@mcp.resource("mainframe://utilities")
 def utilities_catalog() -> str:
     """Catálogo de utilidades de z/OS que reconoce el servidor."""
     return "\n".join(f"{name}: {desc}" for name, desc in sorted(jcl.UTILITIES.items()))
 
 
+# Registro explícito: las funciones siguen siendo llamables directamente (y testeables).
+for _fn in (analyze_jcl, dataset_lineage, lint_jcl, document_jcl, explain_utility, list_jcl_files, read_jcl_file):
+    mcp.tool()(_fn)
+mcp.resource("mainframe://utilities")(utilities_catalog)
+
+
 def main() -> None:
-    mcp.run()
+    mcp.run(transport="stdio")
 
 
 if __name__ == "__main__":
