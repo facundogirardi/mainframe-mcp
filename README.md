@@ -8,6 +8,11 @@ Servidor **MCP** ([Model Context Protocol](https://modelcontextprotocol.io)) que
 
 En un proyecto de modernización de mainframe, el primer paso es entender qué hace cada job: qué programas corre, qué datasets lee y cuáles crea. Un LLM puede leer JCL, pero se equivoca con las continuaciones, los valores por defecto de `DISP` y los datos *instream*. Este servidor hace ese análisis de forma **determinística** y le entrega al agente datos estructurados.
 
+## Objetivo
+
+- Que un agente de IA pueda **entender JCL de z/OS** sin equivocarse con continuaciones, `DISP` por defecto o datos instream.
+- Ser el primer paso de un proyecto de modernización: saber qué corre cada job, qué lee y qué genera.
+
 ## Herramientas
 
 | Herramienta | Qué hace |
@@ -100,6 +105,25 @@ El CI corre lint y tests en Python 3.11, 3.12 y 3.13, y construye la imagen Dock
 - [ ] Grafo de dependencias entre jobs a partir de varios JCL
 - [ ] Parser de copybooks COBOL para describir registros
 - [ ] Transporte HTTP (streamable) para desplegarlo como servicio compartido
+
+## Flujo de trabajo con Git
+
+- `main` es la rama estable: siempre compila y pasa los tests.
+- Cada cambio se hace en una rama corta que sale de `main`, con un prefijo según el tipo: `feat/`, `fix/`, `docs/` o `chore/`.
+- Los commits son chicos y describen qué cambia y por qué (por ejemplo, `fix: redondeo de importes negativos`).
+- Se abre un Pull Request contra `main`. GitHub Actions corre `ruff`, los tests con `pytest` en Python 3.11, 3.12 y 3.13, y el build de la imagen. Se mergea solo con el CI en verde.
+
+```bash
+git switch main && git pull
+git switch -c feat/mi-cambio
+# cambios + tests; antes de subir, lo mismo que corre el CI:
+pip install -e ".[dev]"
+ruff check .
+pytest -v
+git add -A && git commit -m "feat: descripción del cambio"
+git push -u origin feat/mi-cambio
+gh pr create --fill
+```
 
 ## Licencia
 
